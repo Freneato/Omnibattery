@@ -213,9 +213,9 @@ async def test_v2_register_set_keeps_the_alarm_registers_in_place():
     by_key = {d["key"]: d for d in driver.sensor_definitions}
     fault, alarm = by_key["fault_status"], by_key["alarm_status"]
     assert (fault["register"], fault["data_type"], fault["scan_interval"]) == (
-        36100, "uint32", "medium")
+        36100, "uint32", "low")
     assert (alarm["register"], alarm["data_type"], alarm["scan_interval"]) == (
-        36000, "uint32", "medium")
+        36000, "uint32", "low")
     assert [fault["bit_descriptions"][b] for b in sorted(fault["bit_descriptions"])] == FAULT_ALL
     assert [alarm["bit_descriptions"][b] for b in sorted(alarm["bit_descriptions"])] == ALARM_ALL
     assert len(driver.all_definitions) == 34

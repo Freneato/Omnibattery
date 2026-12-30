@@ -15,7 +15,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "uint16",
         "precision": 1,
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # Total stored battery energy in kilowatt-hours
@@ -58,7 +58,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "int16",
         "precision": 2,
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # Battery AC power in watts
@@ -153,7 +153,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "int16",
         "precision": 3,
-        "scan_interval": "high"
+        "scan_interval": "medium"
     },
     {
         # Minimum cell voltage
@@ -167,7 +167,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "int16",
         "precision": 3,
-        "scan_interval": "high"
+        "scan_interval": "medium"
     },
     {
         # AC Offgrid Power in watts
@@ -361,7 +361,7 @@ SWITCH_DEFINITIONS = [
         "key": "backup_function",
         "enabled_by_default": True,
         "data_type": "uint16",
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # RS485 communication control mode switch
@@ -419,7 +419,7 @@ NUMBER_DEFINITIONS = [
         "step": 50,
         "unit": "W",
         "data_type": "uint16",
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # Maximum power that can be discharged from the battery in watts
@@ -433,7 +433,7 @@ NUMBER_DEFINITIONS = [
         "step": 50,
         "unit": "W",
         "data_type": "uint16",
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # Charging cutoff capacity as a percentage
@@ -448,7 +448,7 @@ NUMBER_DEFINITIONS = [
         "unit": "%",
         "scale": 0.1,
         "data_type": "uint16",
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
     {
         # Discharging cutoff capacity as a percentage
@@ -463,7 +463,7 @@ NUMBER_DEFINITIONS = [
         "unit": "%",
         "scale": 0.1,
         "data_type": "uint16",
-        "scan_interval": "medium"
+        "scan_interval": "low"
     },
 ]
 
@@ -494,7 +494,7 @@ REGISTER_BLOCKS_V2 = [
     {
         "start": 37007,
         "count": 2,
-        "scan_interval": "high",
+        "scan_interval": "medium",
         "members": [
             {"key": "max_cell_voltage", "offset": 0, "count": 1, "data_type": "int16"},
             {"key": "min_cell_voltage", "offset": 1, "count": 1, "data_type": "int16"},
@@ -512,7 +512,7 @@ REGISTER_BLOCKS_V2 = [
     {
         "start": 44000,
         "count": 4,
-        "scan_interval": "medium",
+        "scan_interval": "low",
         "members": [
             {"key": "charging_cutoff_capacity", "offset": 0, "count": 1, "data_type": "uint16"},
             {"key": "discharging_cutoff_capacity", "offset": 1, "count": 1, "data_type": "uint16"},

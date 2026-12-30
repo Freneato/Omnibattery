@@ -8622,6 +8622,25 @@ class ChargeDischargeController:
             and self._last_commanded_net_sign.get(coordinator, 0) != 0
         ):
             self._idle_commanded_started[coordinator] = dt_util.utcnow()
+            # Diagnostics: every move->idle command is a relay opening. Log who
+            # asked for it so a direction swing that passes through idle can be
+            # traced to its source (PD output, min-power floor, blocker, ...).
+            _LOGGER.info(
+                "[%s] Commanded idle after %s (relay opens); pd previous_power=%.0fW "
+                "last_output_sign=%d zero_cross_armed=%s",
+                coordinator.name,
+                "charge" if (self._last_commanded_net_sign.get(coordinator) or 0) > 0 else "discharge",
+                getattr(self, "previous_power", 0) or 0,
+                getattr(self, "last_output_sign", 0) or 0,
+                getattr(self, "_zero_cross_since", None) is not None,
+            )
+            if _LOGGER.isEnabledFor(logging.DEBUG):
+                import traceback
+                _LOGGER.debug(
+                    "[%s] idle command call chain:\n%s",
+                    coordinator.name,
+                    "".join(traceback.format_stack(limit=6)[:-1]),
+                )
         if not preserve_non_responsive_episode:
             self._last_commanded_net_sign[coordinator] = net_sign
         if net_sign != 0:
@@ -10436,12 +10455,23 @@ class ChargeDischargeController:
         if stale_recalc and self._relay_shutoff_since is not None:
             return new_power
         suppressed_flip = self._zero_cross_since is not None
+        # The PD is unwinding a rate-limited ramp through the minimum-power floor
+        # while the grid already demands the OPPOSITE direction (charging while
+        # importing, discharging while exporting). That zero is the front half of
+        # a direction flip, not a real idle: the large imbalance must not bypass
+        # the hold here, or the relay opens for the whole zero-cross settle
+        # window and closes again on the flip (the click on every swing).
+        opposing_demand = (
+            (self.previous_power > 0 and error > self.deadband)
+            or (self.previous_power < 0 and error < -self.deadband)
+        )
         wants_idle = (
             self._relay_cooldown_s > 0
             and new_power == 0
             and self.previous_power != 0
             and (
                 suppressed_flip
+                or opposing_demand
                 or abs(error) - abs(self.previous_power)
                 < max(self.deadband * 3, RELAY_COOLDOWN_HOLD_POWER)
             )
@@ -10780,6 +10810,12 @@ class ChargeDischargeController:
             "charge" if requested_sign > 0 else "discharge",
             new_power, error, held_s, window_s,
         )
+        # The 0 is not written as idle while the battery is engaged: with the relay
+        # cooldown set, _apply_relay_dwell turns this suppressed flip into a hold
+        # of the old direction at minimum power (``suppressed_flip``). Returning
+        # the held power from here instead would shift the PD's incremental base
+        # (previous_power) and the next cycle would fall below the minimum and
+        # clear this timer, so the flip would never complete (chatter).
         return 0
 
     def _check_solar_forecast_health(self):
