@@ -153,7 +153,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "int16",
         "precision": 3,
-        "scan_interval": "high"
+        "scan_interval": "medium"
     },
     {
         # Minimum cell voltage
@@ -167,7 +167,7 @@ SENSOR_DEFINITIONS = [
         "enabled_by_default": True,
         "data_type": "int16",
         "precision": 3,
-        "scan_interval": "high"
+        "scan_interval": "medium"
     },
     {
         # AC Offgrid Power in watts
@@ -494,7 +494,7 @@ REGISTER_BLOCKS_V2 = [
     {
         "start": 37007,
         "count": 2,
-        "scan_interval": "high",
+        "scan_interval": "medium",
         "members": [
             {"key": "max_cell_voltage", "offset": 0, "count": 1, "data_type": "int16"},
             {"key": "min_cell_voltage", "offset": 1, "count": 1, "data_type": "int16"},
