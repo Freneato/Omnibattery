@@ -63,7 +63,7 @@ FAULT_STATUS_DEFINITION: dict = {
     "icon": "mdi:alert",
     "category": "diagnostic",
     "enabled_by_default": True,
-    "scan_interval": "medium",
+    "scan_interval": "low",
     "bit_descriptions": FAULT_BIT_DESCRIPTIONS,
 }
 
@@ -79,7 +79,7 @@ ALARM_STATUS_DEFINITION: dict = {
     "category": "diagnostic",
     "unit": None,
     "precision": 0,
-    "scan_interval": "medium",
+    "scan_interval": "low",
     "bit_descriptions": ALARM_BIT_DESCRIPTIONS,
 }
 

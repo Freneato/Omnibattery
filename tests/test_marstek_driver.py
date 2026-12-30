@@ -760,13 +760,14 @@ async def test_apply_setpoint_charge_sets_force_mode_1():
     assert res.ok is True
     assert res.net_power_w == 600
     assert res.confirmed is False
-    # write-only cycle: optimistic set-point echo, no battery_power
-    assert res.applied == {"force_mode": 1, "set_charge_power": 600, "set_discharge_power": 0}
+    # write-only cycle: optimistic echo of only the written set-point, no battery_power
+    assert res.applied == {"force_mode": 1, "set_charge_power": 600}
     assert res.battery_power_w is None
     reg = REGISTER_MAP["v3"]
     writes = {c.args[0]: c.args[1] for c in client.async_write_register.call_args_list}
     assert writes[reg["set_charge_power"]] == 600
-    assert writes[reg["set_discharge_power"]] == 0
+    # opposite set-point register is left untouched on a move (relay-click fix)
+    assert reg["set_discharge_power"] not in writes
     assert writes[reg["force_mode"]] == 1
 
 
@@ -780,7 +781,8 @@ async def test_apply_setpoint_discharge_sets_force_mode_2():
     reg = REGISTER_MAP["v3"]
     writes = {c.args[0]: c.args[1] for c in client.async_write_register.call_args_list}
     assert writes[reg["set_discharge_power"]] == 450
-    assert writes[reg["set_charge_power"]] == 0
+    # opposite set-point register is left untouched on a move (relay-click fix)
+    assert reg["set_charge_power"] not in writes
     assert writes[reg["force_mode"]] == 2
 
 
@@ -905,7 +907,8 @@ async def test_apply_setpoint_write_only_echoes_setpoints_without_battery_power(
 
     res = await drv.apply_setpoint(-450, read_back=False)
 
-    assert res.applied == {"force_mode": 2, "set_charge_power": 0, "set_discharge_power": 450}
+    # only the set-points that were written are echoed (opposite register untouched)
+    assert res.applied == {"force_mode": 2, "set_discharge_power": 450}
     assert "battery_power" not in res.applied
     assert res.battery_power_w is None
 

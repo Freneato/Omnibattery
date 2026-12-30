@@ -1321,10 +1321,28 @@ class MarstekModbusDriver(BatteryDriver):
         if None in (charge_reg, discharge_reg, force_reg):
             return SetpointResult(ok=False, net_power_w=0, confirmed=False, failure_reason="missing_registers")
 
-        ok1 = await self._client.async_write_register(discharge_reg, discharge)
-        ok2 = await self._client.async_write_register(charge_reg, charge)
-        ok3 = await self._client.async_write_register(force_reg, force_mode)
-        if not (ok1 and ok2 and ok3):
+        # Write order matters on a direction change: the battery applies each
+        # register as it arrives, and it drops through standby (relay click) when a
+        # set-point is 0 while force_mode flips. So a move writes only the new
+        # set-point and then force_mode; the opposite set-point is left as it is
+        # (force_mode decides which one applies), which keeps both non-zero across
+        # the switch. Going idle drops force_mode first, then zeroes both.
+        if net_power_w > 0:
+            writes = ((charge_reg, charge), (force_reg, force_mode))
+        elif net_power_w < 0:
+            writes = ((discharge_reg, discharge), (force_reg, force_mode))
+        else:
+            writes = (
+                (force_reg, force_mode),
+                (charge_reg, charge),
+                (discharge_reg, discharge),
+            )
+        # Every write is attempted even if an earlier one failed.
+        all_ok = True
+        for register, value in writes:
+            if not await self._client.async_write_register(register, value):
+                all_ok = False
+        if not all_ok:
             return SetpointResult(
                 ok=False, net_power_w=applied_net, confirmed=False,
                 failure_reason="modbus_write_failed",
@@ -1332,13 +1350,13 @@ class MarstekModbusDriver(BatteryDriver):
 
         # Brand-native echo for the coordinator's telemetry cache. On a write-only
         # cycle the regular poll refreshes battery_power, so only the set-points
-        # are reported (optimistic).
+        # that were written are reported (optimistic).
         if not read_back:
-            applied = {
-                "force_mode": force_mode,
-                "set_charge_power": charge,
-                "set_discharge_power": discharge,
-            }
+            applied = {"force_mode": force_mode}
+            if force_mode != _FORCE_DISCHARGE:
+                applied["set_charge_power"] = charge
+            if force_mode != _FORCE_CHARGE:
+                applied["set_discharge_power"] = discharge
             return SetpointResult(ok=True, net_power_w=applied_net, confirmed=False, applied=applied)
 
         # Let the battery process the commands before reading them back.
@@ -1362,12 +1380,16 @@ class MarstekModbusDriver(BatteryDriver):
         tolerance = max(
             _ACK_TOLERANCE_FLOOR_W, int(_ACK_TOLERANCE_PCT * max(charge, discharge))
         )
-        exact = force_fb == force_mode and charge_fb == charge and discharge_fb == discharge
-        confirmed = (
+        # Only the register of the active direction is compared: the other one
+        # keeps its previous value on purpose (see the write order above).
+        charge_ok = force_mode == _FORCE_DISCHARGE or abs(charge_fb - charge) <= tolerance
+        discharge_ok = force_mode == _FORCE_CHARGE or abs(discharge_fb - discharge) <= tolerance
+        exact = (
             force_fb == force_mode
-            and abs(charge_fb - charge) <= tolerance
-            and abs(discharge_fb - discharge) <= tolerance
+            and (force_mode == _FORCE_DISCHARGE or charge_fb == charge)
+            and (force_mode == _FORCE_CHARGE or discharge_fb == discharge)
         )
+        confirmed = force_fb == force_mode and charge_ok and discharge_ok
         applied = {
             "force_mode": force_fb,
             "set_charge_power": charge_fb,
